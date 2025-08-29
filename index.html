@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Organizador de PDF</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+</head>
+<body>
+  <header>
+    <img src="assets/logo.png" alt="Logo" class="logo">
+    <h1>Organizador de PDF</h1>
+  </header>
+
+  <main>
+    <section class="upload">
+      <input type="file" id="pdfInput" accept="application/pdf">
+    </section>
+
+    <section id="preview" class="preview">
+      <!-- Aquí se mostrarán las páginas del PDF como imágenes -->
+    </section>
+
+    <section class="actions">
+      <button id="downloadPDF">📥 Descargar PDF Organizado</button>
+    </section>
+  </main>
+
+  <footer>
+    <p>Hecho con ❤️ por Digital Fenix Pro</p>
+  </footer>
+
+  <!-- Librerías -->
+  <script src="lib/pdf.min.js"></script>
+  <script src="lib/pdf-lib.min.js"></script>
+
+  <!-- Script principal -->
+  <script src="script.js"></script>
+</body>
+</html>
