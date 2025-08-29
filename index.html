@@ -4,28 +4,19 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Organizador de PDF</title>
-  <link rel="stylesheet" href="css/style.css">
-
-  <!-- 📚 pdf.js desde CDN -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+  <link rel="stylesheet" href="style.css">
+  <!-- Librerías desde CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
 </head>
 <body>
   <div class="container">
     <h1>📑 Organizador de PDF</h1>
-
-    <!-- Cargar PDF -->
-    <input type="file" id="pdfUpload" accept="application/pdf">
-    <p>Sube tu archivo PDF y organiza las páginas manualmente.</p>
-
-    <!-- Vista previa -->
-    <div id="pdfPreview" class="preview"></div>
-
-    <!-- Botón para exportar -->
-    <button id="downloadPDF">📥 Descargar PDF Organizado</button>
+    <input type="file" id="fileInput" accept="application/pdf">
+    <div id="pdfPreview" class="pdf-preview"></div>
+    <button id="downloadBtn">Descargar PDF Reordenado</button>
   </div>
 
-  <!-- Script principal -->
-  <script src="js/script.js"></script>
+  <script src="script.js"></script>
 </body>
 </html>

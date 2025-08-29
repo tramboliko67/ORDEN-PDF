@@ -1,12 +1,12 @@
-const input = document.getElementById("pdfInput");
-const preview = document.getElementById("preview");
-const downloadBtn = document.getElementById("downloadPDF");
+const fileInput = document.getElementById("fileInput");
+const pdfPreview = document.getElementById("pdfPreview");
+const downloadBtn = document.getElementById("downloadBtn");
 
 let pdfDoc = null;
-let pageImages = [];
+let pageOrder = [];
 
 // Cargar PDF
-input.addEventListener("change", async (e) => {
+fileInput.addEventListener("change", async (e) => {
   const file = e.target.files[0];
   if (!file) return;
 
@@ -14,95 +14,111 @@ input.addEventListener("change", async (e) => {
   fileReader.onload = async function () {
     const typedarray = new Uint8Array(this.result);
 
-    const pdf = await pdfjsLib.getDocument(typedarray).promise;
-    pdfDoc = pdf;
+    // Cargar el PDF con pdf.js
+    const loadingTask = pdfjsLib.getDocument(typedarray);
+    pdfDoc = await loadingTask.promise;
 
-    preview.innerHTML = "";
-    pageImages = [];
+    pdfPreview.innerHTML = "";
+    pageOrder = [];
 
-    for (let i = 1; i <= pdf.numPages; i++) {
-      const page = await pdf.getPage(i);
-      const viewport = page.getViewport({ scale: 1 });
+    for (let i = 1; i <= pdfDoc.numPages; i++) {
+      const page = await pdfDoc.getPage(i);
+      const viewport = page.getViewport({ scale: 0.4 });
 
       const canvas = document.createElement("canvas");
       const context = canvas.getContext("2d");
       canvas.height = viewport.height;
       canvas.width = viewport.width;
 
-      await page.render({ canvasContext: context, viewport }).promise;
+      await page.render({ canvasContext: context, viewport: viewport }).promise;
 
-      const img = document.createElement("img");
-      img.src = canvas.toDataURL();
-      img.draggable = true;
+      const pageDiv = document.createElement("div");
+      pageDiv.className = "page";
+      pageDiv.setAttribute("draggable", true);
+      pageDiv.dataset.pageNumber = i;
+      pageDiv.appendChild(canvas);
 
-      const div = document.createElement("div");
-      div.classList.add("page");
-      div.appendChild(img);
-
-      // Drag & Drop
-      div.addEventListener("dragstart", (ev) => {
-        ev.dataTransfer.setData("text/plain", i - 1);
-      });
-
-      div.addEventListener("dragover", (ev) => {
-        ev.preventDefault();
-      });
-
-      div.addEventListener("drop", (ev) => {
-        ev.preventDefault();
-        const fromIndex = ev.dataTransfer.getData("text/plain");
-        const toIndex = [...preview.children].indexOf(div);
-
-        const moved = pageImages.splice(fromIndex, 1)[0];
-        pageImages.splice(toIndex, 0, moved);
-
-        renderPreview();
-      });
-
-      preview.appendChild(div);
-      pageImages.push(canvas);
+      pdfPreview.appendChild(pageDiv);
+      pageOrder.push(i);
     }
+
+    enableDragAndDrop();
   };
 
   fileReader.readAsArrayBuffer(file);
 });
 
-// Renderizar preview en orden
-function renderPreview() {
-  preview.innerHTML = "";
-  pageImages.forEach((canvas) => {
-    const img = document.createElement("img");
-    img.src = canvas.toDataURL();
+// Habilitar drag & drop
+function enableDragAndDrop() {
+  const draggables = document.querySelectorAll(".page");
+  const container = pdfPreview;
 
-    const div = document.createElement("div");
-    div.classList.add("page");
-    div.appendChild(img);
+  draggables.forEach((draggable) => {
+    draggable.addEventListener("dragstart", () => {
+      draggable.classList.add("dragging");
+    });
 
-    preview.appendChild(div);
+    draggable.addEventListener("dragend", () => {
+      draggable.classList.remove("dragging");
+      updatePageOrder();
+    });
+  });
+
+  container.addEventListener("dragover", (e) => {
+    e.preventDefault();
+    const dragging = document.querySelector(".dragging");
+    const afterElement = getDragAfterElement(container, e.clientX, e.clientY);
+    if (afterElement == null) {
+      container.appendChild(dragging);
+    } else {
+      container.insertBefore(dragging, afterElement);
+    }
   });
 }
 
-// Descargar PDF organizado
+function getDragAfterElement(container, x, y) {
+  const draggableElements = [
+    ...container.querySelectorAll(".page:not(.dragging)")
+  ];
+
+  return draggableElements.reduce(
+    (closest, child) => {
+      const box = child.getBoundingClientRect();
+      const offset = y - box.top - box.height / 2;
+      if (offset < 0 && offset > closest.offset) {
+        return { offset: offset, element: child };
+      } else {
+        return closest;
+      }
+    },
+    { offset: Number.NEGATIVE_INFINITY }
+  ).element;
+}
+
+function updatePageOrder() {
+  pageOrder = Array.from(pdfPreview.querySelectorAll(".page")).map(
+    (p) => parseInt(p.dataset.pageNumber)
+  );
+  console.log("Nuevo orden:", pageOrder);
+}
+
+// Descargar PDF reorganizado
 downloadBtn.addEventListener("click", async () => {
-  if (!pageImages.length) return;
+  if (!pdfDoc) return;
 
-  const { PDFDocument } = PDFLib;
-  const newPdf = await PDFDocument.create();
-  const originalPdfBytes = await pdfDoc.getData();
+  const pdfBytes = await fileInput.files[0].arrayBuffer();
+  const originalPdf = await PDFLib.PDFDocument.load(pdfBytes);
+  const newPdf = await PDFLib.PDFDocument.create();
 
-  const originalPdf = await PDFDocument.load(originalPdfBytes);
-
-  for (let i = 0; i < pageImages.length; i++) {
-    const page = await newPdf.copyPages(originalPdf, [i]);
-    newPdf.addPage(page[0]);
+  for (let pageNum of pageOrder) {
+    const [copiedPage] = await newPdf.copyPages(originalPdf, [pageNum - 1]);
+    newPdf.addPage(copiedPage);
   }
 
-  const pdfBytes = await newPdf.save();
-  const blob = new Blob([pdfBytes], { type: "application/pdf" });
-  const url = URL.createObjectURL(blob);
-
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = "PDF_Organizado.pdf";
-  a.click();
+  const newPdfBytes = await newPdf.save();
+  const blob = new Blob([newPdfBytes], { type: "application/pdf" });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = "PDF-reordenado.pdf";
+  link.click();
 });
