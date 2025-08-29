@@ -23,7 +23,7 @@ fileInput.addEventListener("change", async (e) => {
 
     for (let i = 1; i <= pdfDoc.numPages; i++) {
       const page = await pdfDoc.getPage(i);
-      const viewport = page.getViewport({ scale: 0.4 });
+      const viewport = page.getViewport({ scale: 0.2 });
 
       const canvas = document.createElement("canvas");
       const context = canvas.getContext("2d");
